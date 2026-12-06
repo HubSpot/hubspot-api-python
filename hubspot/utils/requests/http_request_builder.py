@@ -63,7 +63,10 @@ class Request:
     def generate_url(self) -> str:
         url = self.options.get("base_url", self.base_url)
         path = self.options.get("path", "")
-        url = f"{url}{path}"
+        if path and not path.startswith(("?", "#")):
+            url = url.rstrip("/") + "/" + path.lstrip("/")
+        else:
+            url += path
 
         qs = self.options.get("qs")
         if qs:
