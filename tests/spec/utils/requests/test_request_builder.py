@@ -69,6 +69,21 @@ def test_generate_url(options, config, expected_url, expected_headers):
     assert req.headers == expected_headers
 
 
+@pytest.mark.parametrize("query_options", [{}, {"qs": {"limit": 5}}])
+def test_api_key_auth_does_not_mutate_request_options(query_options):
+    options = {"path": BASE_PATH, **query_options}
+    expected_options = {"path": BASE_PATH}
+    if "qs" in query_options:
+        expected_options["qs"] = {"limit": 5}
+
+    request = Request({"api_key": "test_api_key"}, options)
+
+    assert "hapikey=test_api_key" in request.get_url()
+    assert options == expected_options
+    followup = Request({"access_token": "test_access_token"}, options)
+    assert "hapikey" not in followup.get_url()
+
+
 @pytest.mark.parametrize("method", ["GET", "POST", "PUT", "DELETE"])
 def test_http_methods(config, method):
     options = {

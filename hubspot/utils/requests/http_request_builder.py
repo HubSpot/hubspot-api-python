@@ -11,7 +11,7 @@ class Request:
         self.headers = {}
         self.body = None
         self.default_json = options.get("default_json", True) if options else True
-        self.options = options or {}
+        self.options = dict(options or {})
         self.method = self.options.get("method", "GET").upper()
         self.config = config
 
@@ -39,8 +39,9 @@ class Request:
 
         if auth["auth_type"]:
             if auth["auth_type"] == "api_key":
-                self.options["qs"] = self.options.get("qs", {})
-                self.options["qs"]["hapikey"] = self.config.get(auth["auth_type"])
+                query = dict(self.options.get("qs", {}))
+                query["hapikey"] = self.config.get(auth["auth_type"])
+                self.options["qs"] = query
 
             if auth["auth_type"] == "access_token":
                 self.headers["Authorization"] = f"Bearer {self.config.get(auth['auth_type'])}"
