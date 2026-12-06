@@ -81,6 +81,20 @@ class Request:
 
     def send(self) -> requests.Response:
         try:
+            retry = self.config.get("retry")
+            if retry is not None:
+                with requests.Session() as session:
+                    for prefix in ("http://", "https://"):
+                        session.mount(
+                            prefix, requests.adapters.HTTPAdapter(max_retries=retry)
+                        )
+                    return session.request(
+                        self.get_method(),
+                        self.get_url(),
+                        allow_redirects=self.get_method() != "HEAD",
+                        **self.get_options_for_sending(),
+                    )
+
             method_func = getattr(requests, self.method.lower(), requests.get)
             response = method_func(self.get_url(), **self.get_options_for_sending())
             return response
