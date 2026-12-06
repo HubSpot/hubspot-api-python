@@ -1,7 +1,13 @@
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+
 import pytest
 import json
 from unittest.mock import patch
 import requests
+from urllib3.util.retry import Retry
+
+from hubspot import HubSpot
 
 from hubspot.utils.requests.http_request_builder import Request
 
@@ -127,3 +133,28 @@ def test_headers_initialization(config, options):
     req = Request(config, options)
     assert req.headers["Content-Type"] == "application/json"
     assert req.headers["User-Agent"] == "custom-python-client/1.0"
+
+
+@pytest.mark.parametrize("retry_enabled", [False, True])
+def test_api_request_honors_configured_retries(retry_enabled):
+    statuses = iter([503, 200])
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(next(statuses))
+            self.end_headers()
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            retry = Retry(total=1, status_forcelist=(503,)) if retry_enabled else None
+            client = HubSpot(
+                retry=retry, base_url=f"http://127.0.0.1:{server.server_port}"
+            )
+            response = client.api_request({"path": "/"})
+        finally:
+            server.shutdown()
+            worker.join()
+
+    assert response.status_code == (200 if retry_enabled else 503)
