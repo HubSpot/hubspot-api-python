@@ -81,9 +81,12 @@ class Request:
 
     def send(self) -> requests.Response:
         try:
-            method_func = getattr(requests, self.method.lower(), requests.get)
-            response = method_func(self.get_url(), **self.get_options_for_sending())
-            return response
+            return requests.request(
+                self.get_method(),
+                self.get_url(),
+                allow_redirects=self.get_method() != "HEAD",
+                **self.get_options_for_sending(),
+            )
         except requests.exceptions.RequestException as e:
             print(f"HTTP error occurred: {e}")
             raise

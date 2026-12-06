@@ -113,9 +113,22 @@ def test_empty_body(config):
     assert req.body == "{}"
 
 
-@patch("requests.post")
-def test_request_exception_handling(mock_post, config, options):
-    mock_post.side_effect = requests.exceptions.RequestException("Test exception")
+@pytest.mark.parametrize(
+    "method, allow_redirects", [("POST", True), ("HEAD", False), ("PROPFIND", True)]
+)
+@patch("requests.sessions.Session.send")
+def test_send_preserves_requested_method(mock_send, config, method, allow_redirects):
+    req = Request(config, {"method": method, "path": BASE_PATH})
+
+    assert req.send() is mock_send.return_value
+    prepared_request = mock_send.call_args.args[0]
+    assert prepared_request.method == method
+    assert mock_send.call_args.kwargs["allow_redirects"] is allow_redirects
+
+
+@patch("requests.request")
+def test_request_exception_handling(mock_request, config, options):
+    mock_request.side_effect = requests.exceptions.RequestException("Test exception")
 
     req = Request(config, options)
 
