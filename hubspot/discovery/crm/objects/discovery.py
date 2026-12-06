@@ -80,7 +80,7 @@ class Discovery(DiscoveryBase):
 
     def fetch_all(self, object_type, **kwargs):
         results = []
-        after = None
+        after = kwargs.pop("after", None)
         PAGE_MAX_SIZE = 100
 
         while True:

@@ -4,7 +4,7 @@ PROPERTY_HISTORY_MAX_SIZE = 50
 
 def fetch_all(get_page_api_client, **kwargs):
     results = []
-    after = None
+    after = kwargs.pop("after", None)
 
     max_page_size = PROPERTY_HISTORY_MAX_SIZE if "properties_with_history" in kwargs else PAGE_MAX_SIZE
     limit = kwargs.pop("limit", None)
