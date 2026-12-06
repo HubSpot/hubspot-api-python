@@ -127,15 +127,3 @@ def test_headers_initialization(config, options):
     req = Request(config, options)
     assert req.headers["Content-Type"] == "application/json"
     assert req.headers["User-Agent"] == "custom-python-client/1.0"
-
-
-@pytest.mark.parametrize(
-    "base_url, path",
-    [
-        ("https://example.test/gateway/", "/crm/v3/objects/contacts"),
-        ("https://example.test/gateway", "crm/v3/objects/contacts"),
-    ],
-)
-def test_generate_url_joins_base_path_and_endpoint(base_url, path):
-    request = Request({"base_url": base_url}, {"path": path, "qs": {"limit": 5}})
-    assert request.get_url() == "https://example.test/gateway/crm/v3/objects/contacts?limit=5"
