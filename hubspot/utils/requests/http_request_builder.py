@@ -80,24 +80,26 @@ class Request:
                 self.body = json.dumps(self.body)
 
     def send(self) -> requests.Response:
-        try:
-            retry = self.config.get("retry")
-            if retry is not None:
-                with requests.Session() as session:
-                    for prefix in ("http://", "https://"):
-                        session.mount(
-                            prefix, requests.adapters.HTTPAdapter(max_retries=retry)
-                        )
-                    return session.request(
-                        self.get_method(),
-                        self.get_url(),
-                        allow_redirects=self.get_method() != "HEAD",
-                        **self.get_options_for_sending(),
-                    )
+        retry = self.config.get("retry")
+        if retry is not None:
+            return self._send_with_retries(retry)
 
+        try:
             method_func = getattr(requests, self.method.lower(), requests.get)
             response = method_func(self.get_url(), **self.get_options_for_sending())
             return response
         except requests.exceptions.RequestException as e:
             print(f"HTTP error occurred: {e}")
             raise
+
+
+    def _send_with_retries(self, retry) -> requests.Response:
+        with requests.Session() as session:
+            for prefix in ("http://", "https://"):
+                session.mount(prefix, requests.adapters.HTTPAdapter(max_retries=retry))
+            return session.request(
+                self.get_method(),
+                self.get_url(),
+                allow_redirects=self.get_method() != "HEAD",
+                **self.get_options_for_sending(),
+            )
