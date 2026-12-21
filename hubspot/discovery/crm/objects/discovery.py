@@ -1,4 +1,5 @@
 import hubspot.crm.objects as api_client
+from hubspot.utils.objects import fetch_all
 from ...discovery_base import DiscoveryBase
 
 
@@ -79,15 +80,4 @@ class Discovery(DiscoveryBase):
         return self.fetch_all(object_type, **kwargs)
 
     def fetch_all(self, object_type, **kwargs):
-        results = []
-        after = None
-        PAGE_MAX_SIZE = 100
-
-        while True:
-            page = self.basic_api.get_page(object_type, after=after, limit=PAGE_MAX_SIZE, **kwargs)
-            results.extend(page.results)
-            if page.paging is None:
-                break
-            after = page.paging.next.after
-
-        return results
+        return fetch_all(self.basic_api, object_type=object_type, **kwargs)
